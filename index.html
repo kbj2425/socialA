@@ -1,0 +1,954 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>윤리 심화 모의고사 | 수능~대학교 전공 기초</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Serif KR (시험지 명조 감성) & Noto Sans KR (UI 가독성) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Noto Serif KR"', 'Georgia', 'serif'],
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+          },
+          colors: {
+            paper: '#fcfbf9',
+            ink: '#1a1a1a',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 시험지 고유의 정갈한 타이포그래피 및 인쇄물 느낌 보정 */
+    body {
+      background-color: #eef0f3;
+      color: #1a1a1a;
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+    .exam-serif {
+      font-family: 'Noto Serif KR', serif;
+      word-break: keep-all;
+      line-height: 1.78;
+    }
+    .exam-paper {
+      background-color: #ffffff;
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
+    }
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-slate-800 selection:text-white">
+
+  <!-- 상단 고정 CBT 컨트롤 바 -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-700 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- 좌측 타이틀 -->
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 text-xs font-bold tracking-wider uppercase bg-amber-500 text-slate-950 rounded">
+          심화 모의평가
+        </span>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">
+            윤리 영역 <span class="text-slate-400 font-normal hidden sm:inline">| 수능~대학 전공 기초</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">교정적 정의 · 평화 사상 · 국제 관계 · 통일 비용</p>
+        </div>
+      </div>
+
+      <!-- 우측 타이머 및 액션 버튼 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 타이머 표시 -->
+        <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="timer-display" class="font-mono text-sm sm:text-base font-semibold tracking-wider text-slate-100">00:00</span>
+          <button id="timer-toggle-btn" onclick="toggleTimer()" title="타이머 일시정지/재개" class="text-xs text-slate-400 hover:text-white ml-1 px-1.5 py-0.5 rounded bg-slate-700/70 transition">
+            일시정지
+          </button>
+        </div>
+
+        <!-- 채점 / 다시풀기 버튼 -->
+        <button id="submit-btn" onclick="handleGradeClick()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition cursor-pointer">
+          채점하기
+        </button>
+        <button id="reset-btn" onclick="resetExam()" class="hidden px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold rounded-lg transition cursor-pointer">
+          다시 풀기
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 안내 및 알림 메시지 배너 (alert 대체) -->
+  <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 transition-all duration-300">
+    <span id="toast-icon" class="text-amber-400 font-bold text-lg">!</span>
+    <p id="toast-message" class="text-sm leading-snug"></p>
+  </div>
+
+  <!-- 메인 시험지 컨테이너 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-10">
+
+    <!-- 채점 결과 대시보드 (채점 후 활성화) -->
+    <section id="result-panel" class="hidden mb-8 bg-white rounded-2xl border-2 border-slate-900 shadow-lg overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Evaluation Report</span>
+          <h2 class="text-lg sm:text-xl font-bold mt-0.5">윤리 심화 모의고사 채점 결과표</h2>
+        </div>
+        <div class="flex items-center gap-6">
+          <div class="text-right">
+            <div class="text-xs text-slate-400">소요 시간</div>
+            <div id="result-time" class="font-mono text-base font-bold text-slate-100">00:00</div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-400">정답 문항</div>
+            <div id="result-correct-count" class="text-base font-bold text-emerald-400">0 / 5</div>
+          </div>
+          <div class="bg-slate-800 px-4 py-2 rounded-xl border border-slate-700 text-center">
+            <div class="text-[11px] text-slate-400">획득 점수</div>
+            <div id="result-score" class="text-2xl font-extrabold text-amber-400">0점</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 문항별 정오표 그리드 -->
+      <div class="p-5 sm:p-6 bg-slate-50">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">문항별 정오표 (클릭 시 해당 문항 이동)</h3>
+          <button onclick="toggleAllExplanations()" class="text-xs font-semibold text-slate-700 hover:text-slate-950 underline underline-offset-4 cursor-pointer">
+            전체 문항 심층 해설 펼치기/접기
+          </button>
+        </div>
+        <div id="omr-summary-grid" class="grid grid-cols-5 gap-2 sm:gap-4">
+          <!-- JS로 동적 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 실제 시험지 용지 영역 -->
+    <div class="exam-paper rounded-xl border border-slate-300 p-5 sm:p-10">
+
+      <!-- 수능형 시험지 머릿말 -->
+      <div class="border-b-2 border-slate-900 pb-5 mb-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-slate-600 mb-2">
+          <span>2026학년도 심화 학력평가 문제지</span>
+          <span class="px-2.5 py-0.5 border border-slate-800 text-slate-900 rounded-full text-xs font-bold">제 4 교시</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h2 class="exam-serif text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
+              사회탐구 영역 (윤리 심화)
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              ※ 각 문항을 읽고 가장 적절한 답을 고르시오. (문항당 20점, 총 100점 만점)
+            </p>
+          </div>
+          <!-- 수험생 정보 박스 (인쇄물 감성) -->
+          <div class="flex border border-slate-800 text-xs sm:text-sm self-start sm:self-auto">
+            <div class="px-3 py-1.5 bg-slate-100 font-bold border-r border-slate-800">성명</div>
+            <div class="px-4 py-1.5 font-serif text-slate-700 min-w-[80px] text-center">응시자</div>
+            <div class="px-3 py-1.5 bg-slate-100 font-bold border-l border-r border-slate-800">문항수</div>
+            <div class="px-3 py-1.5 font-mono font-semibold text-slate-900">5문항</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 문항 리스트 렌더링 영역 -->
+      <div id="questions-container" class="space-y-12">
+        <!-- JS에서 5개 문항을 정확히 렌더링 -->
+      </div>
+
+      <!-- 시험지 하단 꼬릿말 -->
+      <div class="mt-14 pt-6 border-t border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <span>* 본 시험지는 제공된 학습 내용만을 바탕으로 구성된 심화 평가 문항입니다.</span>
+        <div class="flex items-center gap-3">
+          <span id="progress-indicator" class="font-semibold text-slate-700">응답 완료: 0 / 5 문항</span>
+          <button onclick="handleGradeClick()" id="bottom-submit-btn" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg shadow transition cursor-pointer">
+            답안 제출 및 채점하기
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * 문항 데이터 정의
+     * 사용자가 제공한 발문, 제시문, 보기, 선지, 정답, 해설을 한 글자도 변형 없이 그대로 수록함.
+     */
+    const EXAM_DATA = [
+      {
+        id: 1,
+        badge: "[문항 1] 교정적 정의: 칸트, 베카리아, 벤담의 비교 (벤다이어그램형)",
+        stem: "(가)의 갑, 을, 병 사상가들의 입장을 (나) 그림으로 표현할 때, A~G에 해당하는 적절한 진술만을 <보기>에서 있는 대로 고른 것은?",
+        passageType: "labeled",
+        passageLabel: "(가)",
+        passages: [
+          {
+            speaker: "갑",
+            text: "형벌은 결코 범죄자 자신이나 시민 사회의 선을 촉진하기 위해서는 가해질 수 없고, 오직 범죄자가 범죄를 저질렀기 때문에 가해져야 한다. 엄격한 보복법만이 형벌의 질과 양을 명확하게 제시할 수 있다."
+          },
+          {
+            speaker: "을",
+            text: "형벌 및 그 집행의 수단은 범죄와 형벌 간의 비례 관계를 유지하면서, 인간의 정신에 가장 효과적이고 지속적인 인상을 만들어 내는 동시에 수형자의 신체에는 가장 적은 고통을 주는 것이어야 한다."
+          },
+          {
+            speaker: "병",
+            text: "모든 법령이 지녀야 하는 일반적 목적은 공동체 전체의 행복이다. 그렇지만 모든 처벌은 그 자체로서 악이다. 만일 처벌이 인정될 수 있다면 그것은 더욱 큰 어떤 악을 없애는 것을 보장하는 한에 있어서만 인정되어야 한다."
+          }
+        ],
+        diagramType: "venn",
+        bogi: [
+          {
+            label: "ㄱ.",
+            text: "A: 범죄자는 형벌을 받아야 할 행위를 스스로 원했기 때문에 형벌을 받는 것이며, 사형만이 살인자의 고통받는 인격을 해방하여 인간의 존엄성을 실현한다."
+          },
+          {
+            label: "ㄴ.",
+            text: "D: 범죄와 형벌 간의 비례적·동등한 관계를 중시해야 하지만, 범죄 억제력이 큰 형벌이라도 시민 사회의 선을 위한 수단으로만 부과되어서는 안 된다."
+          },
+          {
+            label: "ㄷ.",
+            text: "E: 처벌의 목적은 범죄 예방을 통한 사회 전체의 행복 증진에 있으며, 위법 행위로 얻는 이익보다 처벌로 인한 손실이 더 크도록 형벌을 부과해야 한다."
+          },
+          {
+            label: "ㄹ.",
+            text: "G: 형벌의 부과가 정당화되기 위해서는 처벌 그 자체가 악이라는 점을 전제로, 처벌로 초래되는 해악이 예방될 해악보다 작아야 한다."
+          }
+        ],
+        choicesLayout: "grid",
+        choices: [
+          { num: 1, symbol: "①", text: "ㄱ, ㄷ" },
+          { num: 2, symbol: "②", text: "ㄴ, ㄹ" },
+          { num: 3, symbol: "③", text: "ㄱ, ㄴ, ㄷ" },
+          { num: 4, symbol: "④", text: "ㄴ, ㄷ, ㄹ" },
+          { num: 5, symbol: "⑤", text: "ㄱ, ㄴ, ㄷ, ㄹ" }
+        ],
+        answer: 3,
+        answerText: "3번 (③ ㄱ, ㄴ, ㄷ)",
+        explanation: [
+          "• 사상가 식별: 갑은 칸트(응보주의), 을은 베카리아(공리주의), 병은 벤담(공리주의)입니다.",
+          "• ㄱ (O): 칸트만의 입장(A)입니다. 칸트는 범죄자가 처벌받을 행위를 스스로 원했기 때문에 형벌을 받는 것이며, 사형은 살인자의 고통받는 인격을 해방하여 인간의 존엄성을 실현한다고 봅니다.",
+          "• ㄴ (O): 갑(칸트)과 을(베카리아)의 공통 입장(D)에 대한 정확한 서술입니다. 두 사상가 모두 범죄와 형벌 간의 비례성·동등성을 중시합니다(칸트는 엄격한 보복법과 동등성, 베카리아는 범죄와 형벌 간의 비례 관계). 또한 칸트는 형벌이 시민 사회의 선을 촉진하기 위한 수단으로만 가해져서는 안 된다고 보므로, 두 진술의 결합은 D 영역에 부합합니다.",
+          "• ㄷ (O): 을(베카리아)과 병(벤담)은 모두 공리주의 관점에서 처벌의 목적을 범죄 예방을 통한 사회 전체의 행복 증진으로 보며, 위법의 이익보다 처벌로 인한 손실이 더 크도록 형벌을 부과해야 한다고 봅니다(E).",
+          "• ㄹ (X): 처벌 그 자체를 '악(필요악)'으로 보고, 처벌로 초래되는 해악이 예방될 해악보다 작아야 한다고 주장한 사상가는 병(벤담)만의 입장(C)입니다. 칸트는 형벌을 악이 아니라 정언 명령이자 정의의 실현으로 봅니다."
+        ]
+      },
+      {
+        id: 2,
+        badge: "[문항 2] 사회 계약과 사형의 정당성: 칸트와 베카리아의 대립 (지문 심층 추론형)",
+        stem: "다음 (가), (나)의 입장에 대한 분석으로 가장 적절한 것은?",
+        passageType: "standard",
+        passages: [
+          {
+            speaker: "(가)",
+            text: "법은 개개인의 특수 의사의 총체인 일반 의사를 대표한다. 그런데 자신의 생명을 빼앗을 권능을 타인에게 기꺼이 양도하는 자는 없다. 그러므로 사형은 사회 계약에 포함될 수 없으며, 살인 금지를 규정한 법에 근거해 살인(사형)하는 것은 부당하다."
+          },
+          {
+            speaker: "(나)",
+            text: "사회 계약에 사형이 포함될 수 없다는 이유로 모든 사형의 부적법성을 주장하는 것은 궤변이고 법의 왜곡이다. 형벌은 오직 범죄자가 범죄를 저질렀기 때문에 행해지는 것이며, 형벌의 법칙은 하나의 정언 명령이다."
+          }
+        ],
+        diagramType: null,
+        bogi: null,
+        choicesLayout: "list",
+        choices: [
+          { num: 1, symbol: "①", text: "(가)는 일반 의사에 근거할 때 사형이 형벌의 강도 면에서 종신 노역형보다 우월하지만, 지속도가 낮아 범죄 예방 효과가 전혀 없다고 본다." },
+          { num: 2, symbol: "②", text: "(가)는 살인자에 대한 사형이 범죄자의 자율적 행위에 대한 책임을 묻는 것이 아니라, 타인의 생명을 양도받는 부당한 행위라고 본다." },
+          { num: 3, symbol: "③", text: "(나)는 (가)와 달리 범죄자 자신이 형벌을 받아야 할 행위를 스스로 의욕했기 때문에 처벌받는 것이며, 이는 인간을 다른 목적을 위한 수단으로 취급하는 것이 아니라고 본다." },
+          { num: 4, symbol: "④", text: "(가)와 (나)는 모두 사형을 오직 일반인들의 범죄를 억제하기 위한 본보기로 집행하는 것은 정당화될 수 없다고 본다." },
+          { num: 5, symbol: "⑤", text: "(나)는 (가)와 달리 삶과 죽음 사이에 동종성이 존재하므로, 극심한 고통이 수반되는 종신 노역형을 통해 살인에 대한 보복의 동등성을 실현할 수 있다고 본다." }
+        ],
+        answer: 4,
+        answerText: "4번 (④)",
+        explanation: [
+          "• 사상가 식별: (가)는 베카리아, (나)는 칸트입니다.",
+          "• ① (X): 베카리아는 사형이 범죄 예방 효과가 '전혀 없다'고 보지 않았으며, 종신 노역형이 사형 이상의 확실한 효과를 가져온다고 보았습니다.",
+          "• ② (X): '범죄자의 자율적 행위에 대한 책임'은 칸트(나)의 핵심 논리입니다.",
+          "• ③ (X): 진술 자체는 칸트(나)의 입장으로 옳으나, '(나)는 (가)와 달리'라고 서술한 부분이 틀렸습니다. 베카리아(가) 역시 인간을 단지 다른 목적을 위한 수단으로 취급하는 것을 반대하지 않으며, 사회 계약(일반 의사)에 생명을 양도할 권능이 포함되지 않는다는 근거로 사형을 반대합니다.",
+          "• ④ (O): 칸트(나)는 형벌을 시민 사회의 선을 위한 한낱 수단(본보기)으로 가할 수 없다고 보며, 베카리아(가) 역시 사형 자체가 사회 계약에 위배되는 부당한 형벌이므로 오직 본보기로 사형을 집행하는 것을 부당하다고 봅니다.",
+          "• ⑤ (X): 칸트(나)는 삶과 죽음 사이에 동종성이 없으므로 사형 이외에 살인에 대한 보복의 동등성은 없다고 봅니다."
+        ]
+      },
+      {
+        id: 3,
+        badge: "[문항 3] 평화의 조건과 폭력의 구조: 갈퉁과 칸트의 비교 (복합 선지 판별형)",
+        stem: "갑, 을 사상가들의 입장으로 적절한 것만을 <보기>에서 있는 대로 고른 것은?",
+        passageType: "standard",
+        passages: [
+          {
+            speaker: "갑",
+            text: "직접적 폭력은 언어적 폭력과 신체적 폭력으로 나눌 수 있다. 구조적 폭력은 정치적·억압적, 경제적·착취적 폭력으로 구분된다. 문화적 폭력은 내용 면에서 법, 사상, 종교, 언어, 예술, 과학 등으로 구분된다. 폭력은 직접적-구조적-문화적 폭력의 삼각형에서 어떤 꼭짓점에서든 시작될 수 있고 다른 꼭짓점으로 쉽사리 전달된다."
+          },
+          {
+            speaker: "을",
+            text: "자연 상태란 전쟁의 상태이다. 이것은 적대 행위가 계속 자행되고 있다는 것을 뜻하는 것이 아니라 적어도 중단 없는 전쟁의 위협을 의미하는 것이다. 따라서 평화 상태가 수립되어야만 한다. 왜냐하면 적대 행위의 중단은 아직 평화 상태에 대한 보증이 아니기 때문이다."
+          }
+        ],
+        diagramType: null,
+        bogi: [
+          {
+            label: "ㄱ.",
+            text: "갑: 갈등은 인간의 기본적 욕구를 모독하는 모든 것을 폭력으로 규정하며, 직접적 폭력이 구조적 폭력을 형성하고 문화적 폭력이 이를 정당화하는 일방향적 경로로만 폭력이 전달된다."
+          },
+          {
+            label: "ㄴ.",
+            text: "갑: 적극적 평화는 국가 안보 차원에서 인간 안보 차원으로 평화의 의미를 확장하며, 억압을 자유로, 착취를 평등으로, 강요를 대화로 대신하는 구조를 강조한다."
+          },
+          {
+            label: "ㄷ.",
+            text: "을: 상비군은 점차 완전히 폐지되어야 하지만, 조국을 외부의 침략으로부터 방어하기 위한 시민들의 자발적이고 정기적인 무장 훈련은 허용된다."
+          },
+          {
+            label: "ㄹ.",
+            text: "갑과 을: 영구적이고 진정한 평화를 달성하기 위해서는 정치 체제의 개선이나 구조적·문화적 조건의 변화가 수반되어야 하며, 비평화적 수단을 통한 평화 달성은 정당화될 수 없다."
+          }
+        ],
+        choicesLayout: "grid",
+        choices: [
+          { num: 1, symbol: "①", text: "ㄱ, ㄴ" },
+          { num: 2, symbol: "②", text: "ㄴ, ㄷ" },
+          { num: 3, symbol: "③", text: "ㄷ, ㄹ" },
+          { num: 4, symbol: "④", text: "ㄱ, ㄴ, ㄹ" },
+          { num: 5, symbol: "⑤", text: "ㄴ, ㄷ, ㄹ" }
+        ],
+        answer: 2,
+        answerText: "2번 (② ㄴ, ㄷ)",
+        explanation: [
+          "• 사상가 식별: 갑은 갈퉁, 을은 칸트입니다.",
+          "• ㄱ (X): 갈퉁은 폭력이 직접적-구조적-문화적 폭력의 삼각형에서 어떤 꼭짓점에서든 시작될 수 있고 다른 꼭짓점으로 쉽사리 전달된다고 보았습니다. 일방향적 전달이라는 서술은 틀렸습니다.",
+          "• ㄴ (O): 갈퉁의 적극적 평화는 국가 안보 차원에서 인간 안보 차원으로 평화의 의미를 확장하며, 구조적이고 적극적인 평화는 억압을 자유로, 착취를 평등으로, 강요 대신 대화를 강조합니다.",
+          "• ㄷ (O): 칸트는 영구 평화를 위해 상비군은 점차 완전히 폐지되어야 하지만, 조국을 외부 침략으로부터 방어하기 위한 시민들의 자발적이고 정기적인 무장 훈련은 허용된다고 보았습니다.",
+          "• ㄹ (X): 갈퉁은 \"평화는 평화적 수단과 방법에 의해 달성되어야 한다\"며 모든 비평화적 수단을 배제하지만, 칸트는 외부 침략에 맞선 방어적 무장 훈련(방어전)을 허용하므로 '모든 비평화적 수단이 정당화될 수 없다'는 진술은 칸트의 입장과 어긋납니다."
+        ]
+      },
+      {
+        id: 4,
+        badge: "[문항 4] 국제 관계를 바라보는 관점: 모겐소와 칸트의 비교 (원전 텍스트 추론형)",
+        stem: "다음 글의 갑, 을 사상가의 입장에 대한 추론으로 옳지 않은 것은?",
+        passageType: "standard",
+        passages: [
+          {
+            speaker: "갑",
+            text: "모든 정치가 그러하듯 국제 정치는 권력을 얻기 위한 투쟁이다. 국제 정치의 궁극 목표가 무엇이든 간에 권력이 항상 일차적 목표이다. 정치가나 국민이 궁극적으로 추구하는 것은 자유, 안전 보장, 번영 혹은 권력 그 자체 등이 있다. 그들은 종교적, 철학적, 경제적 또는 사회적 이상으로 각색하여 자신의 목표를 정의할 수 있다. 그러나 국제 정치를 통해 자신의 목표를 달성하려 할 때는 언제나 권력을 얻는 것을 수단으로 삼는다."
+          },
+          {
+            speaker: "을",
+            text: "자연 상태를 벗어나 보편적 법과 제도가 지배하는 상태를 실현하는 것이 의무라면 그리고 이것이 현실적으로 그렇게 될 것이라는 근거 있는 희망이 있다면 지금까지 평화 조약이라고 그릇되게 불렸던 것(실상은 단지 전쟁 중지일 뿐인데)을 대체할 영원한 평화가 결코 헛된 이상은 아니다."
+          }
+        ],
+        diagramType: null,
+        bogi: null,
+        choicesLayout: "list",
+        choices: [
+          { num: 1, symbol: "①", text: "갑은 국제 정치 행위자들이 추구하는 궁극적 목표가 자유나 번영과 같은 이상적 가치일지라도, 국제 정치 영역에서는 권력 획득이 언제나 일차적 목표이자 수단이 된다고 본다." },
+          { num: 2, symbol: "②", text: "갑은 국가가 국민의 안녕과 국익을 최우선으로 추구하므로, 국익과 도덕성이 충돌하는 상황에서는 국익을 우선시하며 세력 균형을 통해 전쟁을 억제할 수 있다고 본다." },
+          { num: 3, symbol: "③", text: "을은 전쟁이 인간을 국가적 이해관계를 실현하기 위한 수단으로만 대우하는 것이므로 정당화될 수 없으며, 평화의 실현은 이성의 명령에 따른 도덕적 의무라고 본다." },
+          { num: 4, symbol: "④", text: "을은 영구 평화를 실현하기 위해 모든 국가의 시민적 정치 체제가 공화 정체여야 하며, 세계 시민법은 보편적 우호의 조건에 국한되어야 한다고 본다." },
+          { num: 5, symbol: "⑤", text: "갑은 국가 간 분쟁이 국익 추구 과정에서 필연적으로 발생한다고 보는 반면, 을은 개별 국가들의 주권을 해체하고 단일 세계 정부를 수립할 때만 영구 평화가 보장된다고 본다." }
+        ],
+        answer: 5,
+        answerText: "5번 (⑤)",
+        explanation: [
+          "• 사상가 식별: 갑은 모겐소(현실주의), 을은 칸트(영구 평화론)입니다.",
+          "• ①, ② (O): 모겐소의 제시문과 현실주의 설명에 정확히 부합합니다.",
+          "• ③, ④ (O): 칸트의 영구 평화론 설명 및 확정 조항(공화 정체, 자유로운 국가들의 연방 체제, 보편적 우호의 조건)에 정확히 부합합니다.",
+          "• ⑤ (X): 칸트의 제2확정 조항은 \"국제법은 자유로운 국가들의 연방 체제에 기초하지 않으면 안 된다\"는 것이지, 개별 국가들의 주권을 해체하고 '단일 세계 정부'를 수립하는 것이 아닙니다."
+        ]
+      },
+      {
+        id: 5,
+        badge: "[문항 5] 통일과 관련된 비용 및 대북 지원의 관점 (3차원 좌표 분석형)",
+        stem: "(가)의 입장에 비해 (나)의 입장이 갖는 상대적 특징을 그림의 ㉠~㉤ 중에서 고른 것은?",
+        passageType: "standard",
+        passages: [
+          {
+            speaker: "(가)",
+            text: "분단으로 인해 남북한이 부담하는 경쟁적 국방비 지출이나 안보 불안으로 인한 경제적 손실은 분단되지 않았다면 발생하지 않았을 소모적 성격의 비용이다. 우리는 한 민족으로서 동포에 대한 당연한 의무이자 북한 주민의 인권 개선이라는 비경제적 혜택을 실현하기 위해 대북 지원을 추진해야 하며, 분단 비용 절감 여부는 고려할 사항이 아니다."
+          },
+          {
+            speaker: "(나)",
+            text: "통일 과정과 통일 이후 일정 기간 동안 발생하는 비용은 장차 안보 불안 해소 및 시장 확대를 통한 경제적 이익 증가로 이어질 수 있는 투자적 성격의 생산적 비용이다. 대북 지원 역시 동포로서 가져야 할 당연한 의무나 북한 주민의 인권 개선이 목적이 아니라, 소모적 성격의 분단 비용 절감한다는 점에서만 의의가 있다."
+          }
+        ],
+        diagramType: "cube",
+        bogi: null,
+        choicesLayout: "grid",
+        choices: [
+          { num: 1, symbol: "①", text: "㉠" },
+          { num: 2, symbol: "②", text: "㉡" },
+          { num: 3, symbol: "③", text: "㉢" },
+          { num: 4, symbol: "④", text: "㉣" },
+          { num: 5, symbol: "⑤", text: "㉤" }
+        ],
+        answer: 2,
+        answerText: "2번 (② ㉡)",
+        explanation: [
+          "• 입장 분석:\n(가)는 대북 지원이 한 민족으로서 동포에 대한 당연한 의무(X축 높음)이며, 북한 주민의 인권 개선(Z축 높음)을 목적으로 하되, 소모적 성격의 분단 비용 절감은 고려하지 않습니다(Y축 낮음).\n(나)는 대북 지원이 한 민족으로서의 당위나 의무가 아니며(X축 낮음), 북한 주민의 인권 개선이 목적이 아니라(Z축 낮음), 오직 소모적 성격의 분단 비용 절감만을 의의로 봅니다(Y축 높음).",
+          "• 좌표 도출: (가)에 비해 (나)는 X축 낮음, Y축 높음, Z축 낮음에 해당하므로 정육면체 좌표의 ㉡이 정답입니다."
+        ]
+      }
+    ];
+
+    // 애플리케이션 상태 관리
+    let userAnswers = {}; // { 1: 3, 2: 4, ... }
+    let isGraded = false;
+    let openExplanations = {}; // { 1: true, ... }
+    let timerSeconds = 0;
+    let timerInterval = null;
+    let isTimerRunning = true;
+
+    /**
+     * 문항 1용 3원 벤다이어그램 SVG 생성
+     */
+    function renderVennSVG() {
+      return `
+        <div class="my-5 p-4 bg-slate-50/80 border border-slate-300 rounded-lg">
+          <div class="text-xs font-bold text-slate-700 mb-2">(나)</div>
+          <div class="flex flex-col md:flex-row items-center justify-center gap-6">
+            <!-- 3원 벤다이어그램 SVG -->
+            <svg viewBox="0 0 360 310" class="w-full max-w-[330px] h-auto select-none">
+              <!-- 갑 원 (상단 중앙) -->
+              <circle cx="180" cy="112" r="82" fill="rgba(148, 163, 184, 0.14)" stroke="#1e293b" stroke-width="1.8" />
+              <!-- 을 원 (좌측 하단) -->
+              <circle cx="128" cy="198" r="82" fill="rgba(148, 163, 184, 0.14)" stroke="#1e293b" stroke-width="1.8" />
+              <!-- 병 원 (우측 하단) -->
+              <circle cx="232" cy="198" r="82" fill="rgba(148, 163, 184, 0.14)" stroke="#1e293b" stroke-width="1.8" />
+
+              <!-- 집합 이름 라벨 -->
+              <text x="180" y="20" text-anchor="middle" class="font-serif font-bold text-[15px] fill-slate-900">갑</text>
+              <text x="45" y="268" text-anchor="middle" class="font-serif font-bold text-[15px] fill-slate-900">을</text>
+              <text x="315" y="268" text-anchor="middle" class="font-serif font-bold text-[15px] fill-slate-900">병</text>
+
+              <!-- 영역 기호 A ~ G -->
+              <!-- A: 갑만의 입장 -->
+              <text x="180" y="75" text-anchor="middle" class="font-serif font-bold text-[15px] fill-slate-900">A</text>
+              <!-- B: 을만의 입장 -->
+              <text x="95" y="218" text-anchor="middle" class="font-serif font-bold text-[15px] fill-slate-900">B</text>
+              <!-- C: 병만의 입장 -->
+              <text x="265" y="218" text-anchor="middle" class="font-serif font-bold text-[15px] fill-slate-900">C</text>
+              <!-- D: 갑과 을만의 공통 입장 -->
+              <text x="135" y="142" text-anchor="middle" class="font-serif font-bold text-[15px] fill-slate-900">D</text>
+              <!-- E: 을과 병만의 공통 입장 -->
+              <text x="180" y="222" text-anchor="middle" class="font-serif font-bold text-[15px] fill-slate-900">E</text>
+              <!-- F: 갑과 병만의 공통 입장 -->
+              <text x="225" y="142" text-anchor="middle" class="font-serif font-bold text-[15px] fill-slate-900">F</text>
+              <!-- G: 갑, 을, 병의 공통 입장 -->
+              <text x="180" y="173" text-anchor="middle" class="font-serif font-bold text-[16px] fill-slate-950">G</text>
+            </svg>
+
+            <!-- 범례 박스 -->
+            <div class="w-full md:w-auto border border-slate-400 bg-white px-4 py-3 rounded text-xs sm:text-[13px] exam-serif text-slate-800 space-y-1.5 shadow-xs">
+              <div class="text-center font-bold text-slate-900 border-b border-slate-300 pb-1 mb-1.5">&lt;범 례&gt;</div>
+              <div><span class="font-bold">A</span> : 갑만의 입장</div>
+              <div><span class="font-bold">B</span> : 을만의 입장</div>
+              <div><span class="font-bold">C</span> : 병만의 입장</div>
+              <div><span class="font-bold">D</span> : 갑과 을만의 공통 입장</div>
+              <div><span class="font-bold">E</span> : 을과 병만의 공통 입장</div>
+              <div><span class="font-bold">F</span> : 갑과 병만의 공통 입장</div>
+              <div><span class="font-bold">G</span> : 갑, 을, 병의 공통 입장</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * 문항 5용 3차원 정육면체 좌표 SVG 생성
+     * 꼭짓점 정의:
+     * ㉠: (X 낮음, Y 낮음, Z 높음) -> 뒷면 좌상단
+     * ㉡: (X 낮음, Y 높음, Z 낮음) -> 앞면 좌하단
+     * ㉢: (X 높음, Y 높음, Z 높음) -> 앞면 우상단
+     * ㉣: (X 높음, Y 낮음, Z 낮음) -> 뒷면 우하단
+     * ㉤: (X 높음, Y 높음, Z 낮음) -> 앞면 우하단
+     */
+    function renderCubeSVG() {
+      return `
+        <div class="my-5 p-4 bg-slate-50/80 border border-slate-300 rounded-lg">
+          <div class="flex flex-col lg:flex-row items-center justify-center gap-6">
+            <!-- 3차원 좌표 정육면체 SVG -->
+            <svg viewBox="0 0 380 300" class="w-full max-w-[360px] h-auto select-none">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1e293b" />
+                </marker>
+              </defs>
+
+              <!-- 좌표 기준 원점 O (X 낮음, Y 낮음, Z 낮음) = (135, 195) -->
+              <!-- X축 방향 (오른쪽): +115 -> (250, 195) -->
+              <!-- Y축 방향 (왼쪽 앞 대각선): (-48, +42) -> (87, 237) -->
+              <!-- Z축 방향 (위쪽): (0, -110) -> (135, 85) -->
+
+              <!-- 정육면체 뒷면 & 숨은 모서리 (점선) -->
+              <!-- (0,0,0) -> (1,0,0) X축 바닥 뒷선 -->
+              <line x1="135" y1="195" x2="250" y2="195" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 3" />
+              <!-- (0,0,0) -> (0,0,1) Z축 왼쪽 뒷선 -->
+              <line x1="135" y1="195" x2="135" y2="85" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 3" />
+              <!-- (0,0,0) -> (0,1,0) Y축 왼쪽 바닥선 -->
+              <line x1="135" y1="195" x2="87" y2="237" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 3" />
+
+              <!-- 정육면체 외곽 및 앞면 모서리 (실선) -->
+              <!-- 뒷면 상단 가로선: (0,0,1) -> (1,0,1) -->
+              <line x1="135" y1="85" x2="250" y2="85" stroke="#1e293b" stroke-width="1.6" />
+              <!-- 뒷면 우측 세로선: (1,0,1) -> (1,0,0) -->
+              <line x1="250" y1="85" x2="250" y2="195" stroke="#1e293b" stroke-width="1.6" />
+              <!-- 좌측 상단 대각선: (0,0,1) -> (0,1,1) -->
+              <line x1="135" y1="85" x2="87" y2="127" stroke="#1e293b" stroke-width="1.6" />
+              <!-- 우측 상단 대각선: (1,0,1) -> (1,1,1) -->
+              <line x1="250" y1="85" x2="202" y2="127" stroke="#1e293b" stroke-width="1.6" />
+              <!-- 우측 하단 대각선: (1,0,0) -> (1,1,0) -->
+              <line x1="250" y1="195" x2="202" y2="237" stroke="#1e293b" stroke-width="1.6" />
+
+              <!-- 앞면 사각형: (0,1,1)-(1,1,1)-(1,1,0)-(0,1,0) -->
+              <polygon points="87,127 202,127 202,237 87,237" fill="rgba(241, 245, 249, 0.35)" stroke="#1e293b" stroke-width="1.8" />
+
+              <!-- 축 연장선 및 화살표 -->
+              <!-- Z축 연장 (위쪽) -->
+              <line x1="135" y1="85" x2="135" y2="38" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arrow)" />
+              <text x="135" y="28" text-anchor="middle" class="font-bold text-[14px] fill-slate-950">Z</text>
+              <text x="155" y="55" text-anchor="start" class="text-[11px] fill-slate-600">높음</text>
+
+              <!-- X축 연장 (오른쪽) -->
+              <line x1="250" y1="195" x2="312" y2="195" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arrow)" />
+              <text x="325" y="200" text-anchor="start" class="font-bold text-[14px] fill-slate-950">X</text>
+              <text x="285" y="186" text-anchor="middle" class="text-[11px] fill-slate-600">높음</text>
+
+              <!-- Y축 연장 (왼쪽 앞 대각선) -->
+              <line x1="87" y1="237" x2="48" y2="271" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arrow)" />
+              <text x="34" y="282" text-anchor="middle" class="font-bold text-[14px] fill-slate-950">Y</text>
+              <text x="52" y="246" text-anchor="end" class="text-[11px] fill-slate-600">높음</text>
+
+              <!-- 원점 근처 낮음 표기 -->
+              <text x="148" y="187" text-anchor="start" class="text-[10px] fill-slate-500">낮음</text>
+
+              <!-- 꼭짓점 마커 및 기호 (㉠ ~ ㉤) -->
+              <!-- ㉠: (X 낮음, Y 낮음, Z 높음) = (135, 85) -->
+              <circle cx="135" cy="85" r="4.5" fill="#0f172a" />
+              <text x="122" y="80" text-anchor="end" class="font-serif font-bold text-[15px] fill-slate-950">㉠</text>
+
+              <!-- ㉡: (X 낮음, Y 높음, Z 낮음) = (87, 237) -->
+              <circle cx="87" cy="237" r="4.5" fill="#0f172a" />
+              <text x="73" y="238" text-anchor="end" class="font-serif font-bold text-[15px] fill-slate-950">㉡</text>
+
+              <!-- ㉢: (X 높음, Y 높음, Z 높음) = (202, 127) -->
+              <circle cx="202" cy="127" r="4.5" fill="#0f172a" />
+              <text x="215" y="132" text-anchor="start" class="font-serif font-bold text-[15px] fill-slate-950">㉢</text>
+
+              <!-- ㉣: (X 높음, Y 낮음, Z 낮음) = (250, 195) -->
+              <circle cx="250" cy="195" r="4.5" fill="#0f172a" />
+              <text x="261" y="213" text-anchor="start" class="font-serif font-bold text-[15px] fill-slate-950">㉣</text>
+
+              <!-- ㉤: (X 높음, Y 높음, Z 낮음) = (202, 237) -->
+              <circle cx="202" cy="237" r="4.5" fill="#0f172a" />
+              <text x="213" y="252" text-anchor="start" class="font-serif font-bold text-[15px] fill-slate-950">㉤</text>
+            </svg>
+
+            <!-- 축 설명 범례 박스 -->
+            <div class="w-full lg:w-auto border border-slate-400 bg-white px-4 py-3.5 rounded text-xs sm:text-[13px] exam-serif text-slate-800 space-y-2 shadow-xs">
+              <div>• <span class="font-bold">X축</span> : 대북 지원이 한 민족으로서의 당위임을 강조하는 정도</div>
+              <div>• <span class="font-bold">Y축</span> : 대북 지원을 통한 소모적 비용의 절감 효과를 강조하는 정도</div>
+              <div>• <span class="font-bold">Z축</span> : 대북 지원이 북한 주민의 인권 개선에 기여해야 함을 강조하는 정도</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * 전체 문항 렌더링 함수
+     */
+    function renderExam() {
+      const container = document.getElementById('questions-container');
+      container.innerHTML = EXAM_DATA.map((q) => {
+        const selectedChoice = userAnswers[q.id];
+        const isCorrect = isGraded && selectedChoice === q.answer;
+        const isWrong = isGraded && selectedChoice !== q.answer;
+
+        // 채점 후 문항 상단 상태 배지
+        let statusBadge = '';
+        if (isGraded) {
+          if (isCorrect) {
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">✓ 정답</span>`;
+          } else {
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">✕ 오답 (정답: ${q.answer}번)</span>`;
+          }
+        }
+
+        // 제시문 렌더링
+        const passageHeader = q.passageLabel
+          ? `<div class="text-center font-serif font-bold text-sm text-slate-800 mb-2">${q.passageLabel}</div>`
+          : '';
+
+        const passagesHTML = `
+          <div class="my-4 p-4 sm:p-5 bg-paper border border-slate-400 rounded-md exam-serif text-[14.5px] sm:text-[15.5px] text-slate-900 space-y-2.5">
+            ${passageHeader}
+            ${q.passages.map(p => `
+              <p class="leading-relaxed">
+                <span class="font-bold mr-1.5">${p.speaker}${p.speaker.startsWith('(') ? '' : ' :'}</span>${p.text}
+              </p>
+            `).join('')}
+          </div>
+        `;
+
+        // 다이어그램 렌더링
+        let diagramHTML = '';
+        if (q.diagramType === 'venn') diagramHTML = renderVennSVG();
+        if (q.diagramType === 'cube') diagramHTML = renderCubeSVG();
+
+        // <보기> 렌더링
+        let bogiHTML = '';
+        if (q.bogi && q.bogi.length > 0) {
+          bogiHTML = `
+            <div class="relative my-5 pt-4 pb-3.5 px-4 sm:px-5 border border-slate-400 rounded-md bg-white exam-serif text-[14.5px] sm:text-[15px]">
+              <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-white px-3 text-xs sm:text-sm font-bold tracking-widest text-slate-900">
+                &lt;보 기&gt;
+              </span>
+              <div class="space-y-2 text-slate-900">
+                ${q.bogi.map(item => `
+                  <div class="flex items-start gap-2">
+                    <span class="font-bold shrink-0">${item.label}</span>
+                    <span class="leading-relaxed">${item.text}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        // 선지 렌더링
+        const choicesWrapperClass = q.choicesLayout === 'grid'
+          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-4'
+          : 'flex flex-col gap-2.5 mt-4';
+
+        const choicesHTML = `
+          <div class="${choicesWrapperClass}">
+            ${q.choices.map(c => {
+              const isSelected = selectedChoice === c.num;
+              const isRightAnswer = isGraded && c.num === q.answer;
+              const isUserWrongChoice = isGraded && isSelected && c.num !== q.answer;
+
+              let btnStyle = 'border-slate-200 hover:border-slate-400 hover:bg-slate-50 text-slate-900';
+              let badgeTag = '';
+
+              if (!isGraded && isSelected) {
+                btnStyle = 'border-slate-900 bg-slate-900/5 ring-1 ring-slate-900 font-semibold text-slate-950';
+              } else if (isGraded) {
+                if (isRightAnswer) {
+                  btnStyle = 'border-emerald-600 bg-emerald-50/90 ring-1 ring-emerald-600 font-semibold text-emerald-950';
+                  badgeTag = `<span class="ml-auto shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white">정답</span>`;
+                } else if (isUserWrongChoice) {
+                  btnStyle = 'border-rose-500 bg-rose-50/90 ring-1 ring-rose-500 text-rose-950';
+                  badgeTag = `<span class="ml-auto shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white">내 선택</span>`;
+                } else {
+                  btnStyle = 'border-slate-200 opacity-65 text-slate-700';
+                }
+              }
+
+              return `
+                <button
+                  type="button"
+                  onclick="selectChoice(${q.id}, ${c.num})"
+                  ${isGraded ? 'disabled' : ''}
+                  class="w-full text-left px-3.5 py-2.5 rounded-lg border transition-all flex items-start gap-2.5 exam-serif text-[14.5px] sm:text-[15px] ${btnStyle} ${isGraded ? 'cursor-default' : 'cursor-pointer'}"
+                >
+                  <span class="font-sans font-bold text-base leading-snug shrink-0 ${isSelected && !isGraded ? 'text-slate-950' : ''}">${c.symbol}</span>
+                  <span class="leading-relaxed">${c.text}</span>
+                  ${badgeTag}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        // 채점 후 심층 해설 토글 패널
+        let explanationSection = '';
+        if (isGraded) {
+          const isOpen = !!openExplanations[q.id];
+          explanationSection = `
+            <div class="mt-5 border-t border-dashed border-slate-300 pt-4">
+              <button
+                type="button"
+                onclick="toggleExplanation(${q.id})"
+                class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer"
+              >
+                <span>${isOpen ? '▲ 심층 해설 접기' : '▼ 정답 및 심층 해설 보기'}</span>
+              </button>
+
+              <div class="${isOpen ? 'block' : 'hidden'} mt-3 p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-800 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                  <span class="font-bold text-emerald-700 text-sm sm:text-base">정답: ${q.answerText}</span>
+                  <span class="text-xs text-slate-500">내 답안: ${selectedChoice ? selectedChoice + '번' : '미선택'}</span>
+                </div>
+                <div class="space-y-2 leading-relaxed exam-serif text-[14px] sm:text-[14.5px]">
+                  ${q.explanation.map(line => `<p class="whitespace-pre-line">${line}</p>`).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <article id="question-card-${q.id}" class="scroll-mt-24 pb-10 border-b border-slate-200 last:border-b-0 last:pb-0">
+            <!-- 문항 메타 타이틀 및 상태 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-slate-500 tracking-tight">${q.badge}</span>
+              ${statusBadge}
+            </div>
+
+            <!-- 발문 -->
+            <h3 class="exam-serif text-base sm:text-[17.5px] font-bold text-slate-950 leading-snug">
+              <span class="font-sans text-lg sm:text-xl font-extrabold mr-1.5">${q.id}.</span>${q.stem}
+            </h3>
+
+            <!-- 제시문 -->
+            ${passagesHTML}
+
+            <!-- SVG 다이어그램 (문항 1, 문항 5) -->
+            ${diagramHTML}
+
+            <!-- <보기> (문항 1, 문항 3) -->
+            ${bogiHTML}
+
+            <!-- 5지선다 선지 -->
+            ${choicesHTML}
+
+            <!-- 채점 후 해설 영역 -->
+            ${explanationSection}
+          </article>
+        `;
+      }).join('');
+
+      updateProgressIndicator();
+    }
+
+    /**
+     * 선지 선택 핸들러
+     */
+    function selectChoice(questionId, choiceNum) {
+      if (isGraded) return;
+      userAnswers[questionId] = choiceNum;
+      renderExam();
+    }
+
+    /**
+     * 진행률 표시 업데이트
+     */
+    function updateProgressIndicator() {
+      const answeredCount = Object.keys(userAnswers).length;
+      const indicator = document.getElementById('progress-indicator');
+      if (indicator) {
+        indicator.textContent = `응답 완료: ${answeredCount} / ${EXAM_DATA.length} 문항`;
+      }
+    }
+
+    /**
+     * 알림 배너 표시 (alert() 대체)
+     */
+    let toastTimeout = null;
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    /**
+     * 채점하기 버튼 클릭 처리
+     */
+    function handleGradeClick() {
+      if (isGraded) return;
+
+      const answeredCount = Object.keys(userAnswers).length;
+      if (answeredCount < EXAM_DATA.length) {
+        const unanswered = EXAM_DATA.filter(q => !userAnswers[q.id]).map(q => q.id + '번').join(', ');
+        showToast(`아직 풀지 않은 문항(${unanswered})이 있습니다. 모든 문항을 선택한 후 채점해 주세요.`);
+        const firstUnanswered = EXAM_DATA.find(q => !userAnswers[q.id]);
+        if (firstUnanswered) {
+          document.getElementById(`question-card-${firstUnanswered.id}`).scrollIntoView({ behavior: 'smooth' });
+        }
+        return;
+      }
+
+      gradeExam();
+    }
+
+    /**
+     * 실제 채점 및 결과표 렌더링
+     */
+    function gradeExam() {
+      isGraded = true;
+      stopTimer();
+
+      let correctCount = 0;
+      EXAM_DATA.forEach(q => {
+        if (userAnswers[q.id] === q.answer) {
+          correctCount++;
+        }
+        // 채점 직후 모든 해설을 기본으로 펼쳐두어 즉시 학습 가능하도록 지원
+        openExplanations[q.id] = true;
+      });
+
+      const score = correctCount * 20;
+
+      // 결과 패널 수치 업데이트
+      document.getElementById('result-time').textContent = formatTime(timerSeconds);
+      document.getElementById('result-correct-count').textContent = `${correctCount} / ${EXAM_DATA.length}`;
+      document.getElementById('result-score').textContent = `${score}점`;
+
+      // 정오표 그리드 채우기
+      const omrGrid = document.getElementById('omr-summary-grid');
+      omrGrid.innerHTML = EXAM_DATA.map(q => {
+        const userAns = userAnswers[q.id];
+        const isOk = userAns === q.answer;
+        return `
+          <button
+            type="button"
+            onclick="scrollToQuestion(${q.id})"
+            class="p-2.5 sm:p-3 rounded-xl border text-center transition hover:shadow-sm cursor-pointer ${
+              isOk
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                : 'bg-rose-50 border-rose-300 text-rose-950'
+            }"
+          >
+            <div class="text-xs font-bold text-slate-500">${q.id}번</div>
+            <div class="text-lg sm:text-xl font-extrabold my-0.5 ${isOk ? 'text-emerald-600' : 'text-rose-600'}">
+              ${isOk ? 'O' : 'X'}
+            </div>
+            <div class="text-[11px] font-medium">
+              선택: ${userAns} / 정답: ${q.answer}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // UI 버튼 및 결과 패널 전환
+      document.getElementById('result-panel').classList.remove('hidden');
+      document.getElementById('submit-btn').classList.add('hidden');
+      document.getElementById('bottom-submit-btn').classList.add('hidden');
+      document.getElementById('reset-btn').classList.remove('hidden');
+
+      renderExam();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`채점이 완료되었습니다! 총점 ${score}점입니다.`);
+    }
+
+    /**
+     * 특정 문항으로 부드럽게 스크롤
+     */
+    function scrollToQuestion(id) {
+      const el = document.getElementById(`question-card-${id}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /**
+     * 개별 문항 해설 토글
+     */
+    function toggleExplanation(id) {
+      openExplanations[id] = !openExplanations[id];
+      renderExam();
+    }
+
+    /**
+     * 전체 문항 해설 일괄 토글
+     */
+    function toggleAllExplanations() {
+      const anyClosed = EXAM_DATA.some(q => !openExplanations[q.id]);
+      EXAM_DATA.forEach(q => {
+        openExplanations[q.id] = anyClosed;
+      });
+      renderExam();
+    }
+
+    /**
+     * 시험 초기화 (다시 풀기)
+     */
+    function resetExam() {
+      userAnswers = {};
+      isGraded = false;
+      openExplanations = {};
+      timerSeconds = 0;
+      document.getElementById('timer-display').textContent = '00:00';
+      document.getElementById('result-panel').classList.add('hidden');
+      document.getElementById('submit-btn').classList.remove('hidden');
+      document.getElementById('bottom-submit-btn').classList.remove('hidden');
+      document.getElementById('reset-btn').classList.add('hidden');
+
+      startTimer();
+      renderExam();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('시험지가 초기화되었습니다. 처음부터 다시 응시할 수 있습니다.');
+    }
+
+    /**
+     * 타이머 유틸리티
+     */
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      isTimerRunning = true;
+      document.getElementById('timer-toggle-btn').textContent = '일시정지';
+      timerInterval = setInterval(() => {
+        if (isTimerRunning) {
+          timerSeconds++;
+          document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      isTimerRunning = false;
+      if (timerInterval) clearInterval(timerInterval);
+      document.getElementById('timer-toggle-btn').textContent = '종료됨';
+    }
+
+    function toggleTimer() {
+      if (isGraded) return;
+      isTimerRunning = !isTimerRunning;
+      document.getElementById('timer-toggle-btn').textContent = isTimerRunning ? '일시정지' : '재개';
+    }
+
+    // 페이지 로드 시 초기화
+    window.onload = function () {
+      renderExam();
+      startTimer();
+    };
+  </script>
+</body>
+</html>
+```
